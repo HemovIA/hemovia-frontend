@@ -27,6 +27,8 @@ Em **Cadastros → Usuários → Novo cadastro**, preencha **Nome**, **E-mail**,
 | Operador Hospital Norte Demo | `hospital.norte@example.com` | `000.000.023-05` | Hospital | Hospital Demo Norte |
 | Operador Hospital Sul Demo | `hospital.sul@example.com` | `000.000.024-88` | Hospital | Hospital Demo Sul |
 
+Crie também duas contas de teste com o perfil **Transportador**. Vincule uma ao veículo `DEMO-REC-01` e a outra ao `DEMO-REC-02` para montar as duas viagens do roteiro de distribuição.
+
 ## Ordem de execução
 
 1. Envie [Doações e estoque](03-doacoes-e-estoque.md) para quem vai cadastrar os doadores fictícios e as oito doações. Combine quem cadastra cada linha para evitar duplicatas.

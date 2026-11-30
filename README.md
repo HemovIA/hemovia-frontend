@@ -11,9 +11,9 @@ npm ci
 npm run dev
 ```
 
-Acesse a URL exibida pelo Vite. O backend é esperado em `http://localhost:8080`, com o prefixo `/api/v1`. O proxy de desenvolvimento preserva os caminhos dos cookies da API. O arquivo `.env.example` documenta a variável de base da API.
+Acesse a URL exibida pelo Vite. O proxy de desenvolvimento usa a API do Compose em `http://localhost:18080`, com o prefixo `/api/v1`, e preserva os caminhos dos cookies da API. Se executar o backend com Maven na porta `8080`, defina `HEMOVIA_API_PROXY_TARGET` antes de iniciar o Vite. No PowerShell, use `$env:HEMOVIA_API_PROXY_TARGET = 'http://localhost:8080'`. Em shells POSIX, use `export HEMOVIA_API_PROXY_TARGET=http://localhost:8080`. O arquivo `.env.example` documenta a variável de base da API.
 
-Use uma conta previamente criada no backend ou escolha um perfil demonstrativo na tela de entrada. No modo demonstrativo, crie uma requisição como Hospital, alterne para Hemocentro para alocar e iniciar o transporte, e retorne ao Hospital para confirmar a entrega. A troca de perfil fica no cabeçalho. Os registros demonstrativos permanecem neste navegador.
+Use uma conta previamente criada no backend ou escolha um perfil demonstrativo na tela de entrada. No modo demonstrativo, crie uma requisição como Hospital, alterne para Hemocentro para alocar as bolsas e confirme a saída em **Planejar viagem**. Depois, alterne para Transportador, abra o roteiro em **Transportes** e confirme a entrega. A troca de perfil fica no cabeçalho. Os registros demonstrativos permanecem neste navegador.
 
 ```sh
 npm run build

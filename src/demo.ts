@@ -192,13 +192,18 @@ function required<T>(v: T | null | undefined, message: string): T {
 const eligible = (b: Bag) =>
   b.status === "AVAILABLE" && b.expirationDate.slice(0, 10) > today();
 export function demoOrders(user: User) {
-  return read().orders.filter((o) =>
+  const state = read();
+  const hospitals = new Map(state.catalogs["/hospitals"].map((hospital) => [hospital.id, String(hospital.name)]));
+  return state.orders.filter((o) =>
     user.role === "HOSPITAL"
       ? o.hospitalId === user.hospitalId
       : user.role === "TRANSPORTADOR"
         ? o.transport?.vehicleId === user.vehicleId
         : true,
-  );
+  ).map((order) => ({
+    ...order,
+    hospitalName: order.hospitalId ? hospitals.get(order.hospitalId) : undefined,
+  }));
 }
 function inventory(bags: Bag[]): Inventory {
   const available = bags.filter(eligible);

@@ -16,16 +16,16 @@ Em **Requisições → Nova requisição**, informe o tipo sanguíneo, o fator R
 
 ## Alocação e saída pelo hemocentro
 
-1. Entre com a conta de **Hemocentro**. Em **Requisições**, abra **R03** usando o identificador recebido e selecione **Alocar bolsas**. Confirme e confira a rota. Em **Iniciar transporte**, selecione `DEMO-REC-02` e inicie a saída. Deixe essa viagem em trânsito. Faça esta alocação primeiro para reservar a única bolsa O negativo para R03.
-2. Abra **R01**, aloque as bolsas e inicie o transporte com `DEMO-REC-01`. Avise o Hospital Demo Norte que pode confirmar a entrega.
+1. Entre com a conta de **Hemocentro**. Em **Requisições**, use a ordenação por prioridade para localizar **R03** e selecione **Alocar bolsas**. Faça esta alocação primeiro para reservar a única bolsa O negativo. Em **Planejar viagem**, selecione **R03**, o veículo `DEMO-REC-02` e o motorista vinculado. Calcule o roteiro, confirme a saída e deixe a viagem em trânsito.
+2. Abra **R01** e aloque as bolsas. Em **Planejar viagem**, selecione **R01**, o veículo `DEMO-REC-01` e o motorista vinculado. Calcule o roteiro e confirme a saída.
 3. Abra **R02**, aloque uma bolsa e deixe a requisição em **Alocado**. **R04** permanece **Pendente**. A alocação do Hemovia está disponível para requisições de hemácias.
 
 Se a alocação falhar, confira o estoque do **Hemocentro Demo Recife**, o prazo de entrega e a conexão na direção do hemocentro para o hospital. Envie ao responsável o identificador e a mensagem exibida.
 
-## Recebimento e cancelamento pelo Hospital Demo Norte
+## Entrega pelo motorista e cancelamento pelo hospital
 
-1. Abra **R01** quando o estado for **Em trânsito**. Clique em **Confirmar entrega** e confirme o recebimento. Verifique o estado **Entregue**.
-2. Abra **R05** ainda pendente, clique em **Cancelar requisição** e confirme. Verifique o estado **Cancelado**.
+1. Entre com a conta do motorista de `DEMO-REC-01`. Em **Transportes**, abra o roteiro de **R01** e clique em **Confirmar entrega**. Confira o estado **Entregue** na requisição pelo perfil do Hospital Demo Norte.
+2. No perfil do Hospital Demo Norte, abra **R05** ainda pendente, clique em **Cancelar requisição** e confirme. Verifique o estado **Cancelado**.
 3. Compare os cinco estados com a tabela e compartilhe no grupo o que foi concluído. Deixe **R02**, **R03** e **R04** nos estados combinados para que a demo mostre etapas diferentes do fluxo.
 ## Planejamento de viagem
 
