@@ -64,7 +64,7 @@ test('@spec:AC-104 consultas persistidas sobrevivem à recarga', async ({page}) 
   await expect(page.getByText('2 km', {exact:false})).toBeVisible();
   await page.reload();
   await expect(page.getByText(/1 bolsa\(s\) reservada/)).toBeVisible();
-  await expect(page.getByLabel('Veículo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rota de distribuição' })).toBeVisible();
 });
 
 test('@spec:AC-102 @spec:AC-105 hospitais além da primeira página estão acessíveis', async ({page}) => {
@@ -170,7 +170,7 @@ test('@spec:AC-102 carregamento, falha, tentativa e catálogo vazio são distint
     if(path==='/auth/me') return route.fulfill({json:{id:'10000000-0000-4000-8000-000000000005',name:'Operador',role:'HEMOCENTRO',bloodCenterId:'10000000-0000-4000-8000-000000000002'}});
     return route.fulfill({json:{content:[],totalPages:0}});
   });
-  await page.goto('http://127.0.0.1:5179/logistica', {waitUntil:'commit'});
+  await page.goto('http://127.0.0.1:5179/logistica/trajeto', {waitUntil:'commit'});
   await page.getByLabel('Hospital de destino').focus();
   await expect(page.getByRole('status').filter({hasText:'Carregando'})).toBeVisible();
   release();
@@ -190,13 +190,18 @@ test('@spec:AC-106 demonstração opera doador, pedido e transporte sem API real
   await expect(page.getByText(/Doador selecionado: Doador Demo/)).toBeVisible();
   await page.getByRole('link',{name:'Requisições',exact:true}).click(); await page.getByRole('link',{name:/Abrir requisição/}).first().click();
   await page.getByRole('button',{name:'Alocar bolsas'}).click(); await page.getByRole('dialog').getByRole('button',{name:'Alocar bolsas'}).click();
-  await expect(page.getByRole('heading',{name:'Iniciar transporte'})).toBeVisible();
-  await page.getByLabel('Veículo').fill('HMV'); await page.getByRole('button',{name:/HMV-04/}).click();
-  await page.getByRole('button',{name:'Iniciar transporte'}).click(); await expect(page.getByText('Em trânsito').first()).toBeVisible();
-  await page.getByLabel('Perfil da demonstração').selectOption('HOSPITAL');
-  await page.getByRole('complementary',{name:'Navegação principal'}).getByRole('link',{name:'Requisições',exact:true}).click(); await page.getByRole('link',{name:/Abrir requisição/}).first().click();
-  await page.getByRole('button',{name:'Confirmar entrega'}).click(); await page.getByRole('dialog').getByRole('button',{name:'Confirmar entrega'}).click();
-  await expect(page.getByText('Entregue').first()).toBeVisible(); expect(calls).toBe(0);
+  await expect(page.getByRole('heading',{name:'Iniciar transporte'})).toHaveCount(0);
+  await page.getByRole('link',{name:'Planejar viagem',exact:true}).click();
+  await page.getByLabel('Selecionar todo o hospital').check();
+  await page.getByLabel('Veículo').selectOption({ label: 'HMV-04 · 4 bolsas' });
+  await page.getByLabel('Motorista').selectOption({ label: 'João Melo' });
+  await page.getByRole('button',{name:'Calcular roteiro'}).click();
+  await page.getByRole('button',{name:'Confirmar saída'}).click();
+  await expect(page.getByText('Viagem iniciada.')).toBeVisible();
+  await page.getByLabel('Perfil da demonstração').selectOption('TRANSPORTADOR');
+  await page.getByRole('link',{name:'Abrir roteiro'}).click();
+  await page.getByRole('button',{name:'Confirmar entrega'}).click();
+  await expect(page.getByText(/Entregue em/)).toBeVisible(); expect(calls).toBe(0);
 });
 
 

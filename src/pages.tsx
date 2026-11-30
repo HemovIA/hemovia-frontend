@@ -3,6 +3,8 @@ import { DonorCpf } from "./donor";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
+  ArrowDown,
+  ArrowUp,
   ArrowRight,
   Check,
   ClipboardList,
@@ -37,7 +39,6 @@ import {
   type RouteInfo,
   type Status,
   type Transport,
-  type Vehicle,
 } from "./domain";
 import {
   Add,
@@ -67,16 +68,24 @@ function Back({ to, children }: { to: string; children: string }) {
   );
 }
 
-function OrderTable({ orders }: { orders: Order[] }) {
+type PrioritySort = {
+  direction: "ascending" | "descending";
+  onToggle: () => void;
+};
+
+function OrderTable({ orders, prioritySort, empty }: { orders: Order[]; prioritySort?: PrioritySort; empty?: string }) {
   return (
     <Table
       headers={[
         "Requisição",
+        "Hospital solicitante",
         "Hemocomponente",
         "Prioridade",
         "Situação",
         "Detalhes",
       ]}
+      sort={prioritySort && { column: "Prioridade", ...prioritySort }}
+      empty={empty}
       rows={orders.map((order) => ({
         id: order.id,
         cells: [
@@ -88,6 +97,7 @@ function OrderTable({ orders }: { orders: Order[] }) {
                 : "Quantidade indisponível"}
             </small>
           </>,
+          order.hospitalName || "—",
           <>
             {bloodLabel(order)}
             <small>
@@ -244,17 +254,35 @@ function InventoryBars({ inventory }: { inventory: Inventory }) {
   );
 }
 
+const orderTabs = [
+  { id: "current", label: "Requisições" },
+  { id: "delivered", label: "Entregues" },
+] as const;
+
 export function Orders() {
   const { orders, user, orderError, ordersLoading, reloadOrders } = useSession();
+  const [tab, setTab] = useState<(typeof orderTabs)[number]["id"]>("current");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [priority, setPriority] = useState("");
+  const [direction, setDirection] = useState<PrioritySort["direction"]>("descending");
+  const delivered = tab === "delivered";
+  const priorityRank = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 };
   const filtered = orders.filter(
     (order) =>
-      (!status || order.status === status) &&
+      (order.status === "DELIVERED") === delivered &&
+      (delivered || !status || order.status === status) &&
+      (!priority || order.priority === priority) &&
       (order.id + bloodLabel(order))
         .toLowerCase()
         .includes(search.toLowerCase()),
-  );
+  ).sort((a, b) => {
+    if (!a.priority || !b.priority) return Number(!a.priority) - Number(!b.priority);
+    const difference = priorityRank[a.priority] - priorityRank[b.priority];
+    return direction === "ascending" ? difference : -difference;
+  });
+  const togglePrioritySort = () => setDirection((current) => current === "descending" ? "ascending" : "descending");
+  const SortArrow = direction === "descending" ? ArrowDown : ArrowUp;
   return (
     <>
       <Title
@@ -269,27 +297,62 @@ export function Orders() {
       />
       {orderError && <div><Failure error={orderError} /><button onClick={reloadOrders}>Tentar novamente</button></div>}
       {ordersLoading && <p role="status">Carregando requisições…</p>}
-      <div className="toolbar card">
-        <label className="search">
-          <Search size={17} />
-          <input
-            aria-label="Buscar requisição"
-            placeholder="Buscar por identificador ou tipo sanguíneo"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <select
-          aria-label="Filtrar por situação"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          <option value="">Todas as situações</option>
-          <Options items={statuses} />
-        </select>
+      <div className="order-tabs" role="tablist" aria-label="Listas de requisições" onKeyDown={(event) => {
+        const [first, last] = orderTabs;
+        let next;
+        if (event.key === "Home") next = first.id;
+        else if (event.key === "End") next = last.id;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowRight") next = delivered ? first.id : last.id;
+        else return;
+        event.preventDefault();
+        setTab(next);
+        event.currentTarget.querySelector<HTMLButtonElement>(`#orders-tab-${next}`)?.focus();
+      }}>
+        {orderTabs.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" id={`orders-tab-${id}`}
+            aria-selected={tab === id} aria-controls="orders-panel" tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
       </div>
-      <OrderTable orders={filtered} />
-
+      <section id="orders-panel" role="tabpanel" aria-labelledby={`orders-tab-${tab}`}>
+        <div className="toolbar card">
+          <label className="search">
+            <Search size={17} />
+            <input
+              aria-label="Buscar requisição"
+              placeholder="Buscar por identificador ou tipo sanguíneo"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          {!delivered && <select
+            aria-label="Filtrar por situação"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="">Todas as situações</option>
+            {Object.entries(statuses).filter(([id]) => id !== "DELIVERED").map(([id, label]) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>}
+          <select
+            aria-label="Filtrar por prioridade"
+            value={priority}
+            onChange={(event) => setPriority(event.target.value)}
+          >
+            <option value="">Todas as prioridades</option>
+            <Options items={priorities} />
+          </select>
+          <button className="secondary order-sort-mobile" type="button" onClick={togglePrioritySort}>
+            <SortArrow size={14} aria-hidden="true" />
+            {direction === "descending" ? "Prioridade mais alta primeiro" : "Prioridade mais baixa primeiro"}
+          </button>
+        </div>
+        <OrderTable orders={filtered} prioritySort={{ direction, onToggle: togglePrioritySort }}
+          empty={delivered ? "Nenhuma requisição entregue encontrada." : undefined} />
+      </section>
     </>
   );
 }
@@ -407,13 +470,9 @@ export function OrderDetail() {
   const transportIdFromDetail = activeAllocation?.transportId;
   const trip = useQuery<TransportDetail>(!isDemo && transportIdFromDetail ? `/transports/${transportIdFromDetail}` : null);
   const order = isDemo ? orders.find((item) => item.id === id) : detail.data ? adaptRequest(detail.data, trip.data?.transport) : undefined;
-  const vehicles = useQuery<Vehicle[]>(
-    user.role === "HEMOCENTRO" ? "/vehicles" : null,
-  );
   const [confirm, setConfirm] = useState<
     "allocate" | "cancel" | "complete" | null
   >(null);
-  const [vehicleId, setVehicleId] = useState("");
   const action = useAction();
   async function perform(operation: "allocate" | "cancel" | "complete") {
     await action.run(async () => {
@@ -440,23 +499,6 @@ export function OrderDetail() {
         });
       }
       setConfirm(null);
-    });
-  }
-  function start(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = values(event.currentTarget);
-    void action.run(async () => {
-      if (!order?.allocation?.id) throw new Error("Aguarde a consulta da alocação.");
-      const transport = await call<Transport>("/transports/start", "POST", {
-        allocationId: order.allocation.id,
-        vehicleId: fields.vehicleId,
-      });
-      remember({
-        ...order,
-        id: transport.requestId,
-        status: "IN_TRANSIT",
-        transport,
-      });
     });
   }
   if (!new RegExp("^" + uuidPattern + "$").test(id))
@@ -599,21 +641,7 @@ export function OrderDetail() {
             </p>
           )}
         </aside>
-        {user.role === "HEMOCENTRO" && status === "ALLOCATED" && (
-          <form className="card form-card span-2" onSubmit={start}>
-            <h2>Iniciar transporte</h2>
-            <SearchSelect label="Veículo" name="vehicleId" required value={vehicleId} onChange={setVehicleId} options={(vehicles.data || []).map((vehicle) => ({ id: vehicle.id, label: `${vehicle.code} · ${vehicle.capacity} bolsas` }))} loading={!vehicles.data && !vehicles.error} error={vehicles.error} retry={vehicles.reload} />
-            <Failure error={action.error} />
-            <button
-              className="primary"
-              disabled={action.busy || !vehicles.data?.length || !order?.allocation}
-            >
-              Iniciar transporte
-              <Truck size={16} />
-            </button>
-          </form>
-        )}
-        {user.role === "HOSPITAL" && status === "IN_TRANSIT" && (
+        {user.role === "HOSPITAL" && status === "IN_TRANSIT" && (order?.transport || transportIdFromDetail) && (
           <section className="card form-card span-2">
             <h2>Confirmar recebimento</h2>
             <button
@@ -1158,4 +1186,3 @@ export function Reports() {
     </>
   );
 }
-

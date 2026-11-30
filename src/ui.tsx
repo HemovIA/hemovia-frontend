@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ClipboardList, Droplets, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardList, Droplets, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ApiError } from "./http";
 import { statuses, type Order, type Status, type User } from "./domain";
@@ -189,10 +189,12 @@ export function Table({
   headers,
   rows,
   empty = "Nenhum registro encontrado.",
+  sort,
 }: {
   headers: string[];
   rows: { id: string; cells: ReactNode[] }[];
   empty?: string;
+  sort?: { column: string; direction: "ascending" | "descending"; onToggle: () => void };
 }) {
   if (!rows.length)
     return (
@@ -206,9 +208,17 @@ export function Table({
       <table>
         <thead>
           <tr>
-            {headers.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
+            {headers.map((heading) => {
+              if (sort?.column !== heading) return <th key={heading} scope="col">{heading}</th>;
+              const Arrow = sort.direction === "descending" ? ArrowDown : ArrowUp;
+              return (
+                <th key={heading} scope="col" aria-sort={sort.direction}>
+                  <button className="table-sort" type="button" onClick={sort.onToggle} aria-label={`Ordenar por ${heading.toLowerCase()}`}>
+                    {heading} <Arrow size={14} aria-hidden="true" />
+                  </button>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>

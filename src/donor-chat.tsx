@@ -57,7 +57,7 @@ export function DonorChat() {
         "/donation-chat/messages",
         "POST",
         { messages: [...recent, outgoing] },
-        { signal: controller.signal, timeoutMs: 45000 },
+        { signal: controller.signal, timeoutMs: 75000 },
       );
       if (controller.signal.aborted) return;
       setMessages((history) => [...history, outgoing, { role: "assistant", content: answer, sources }]);

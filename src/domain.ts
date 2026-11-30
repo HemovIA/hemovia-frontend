@@ -80,6 +80,7 @@ export type Order = Partial<OrderInput> & {
   id: string;
   status: Status;
   hospitalId?: string;
+  hospitalName?: string;
   createdAt?: string;
   allocation?: Allocation;
   transport?: Transport;

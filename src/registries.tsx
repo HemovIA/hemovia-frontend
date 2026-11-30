@@ -227,10 +227,13 @@ function CatalogContent({ kind }: { kind: Kind }) {
             <LocationFields initial={editing} />
           )}
           {kind === "hospitais" && (
-            <label>
-              Prioridade de atendimento
-              <input name="priority" type="number" step="1" required />
-            </label>
+            <>
+              <label>Endereço de entrega (opcional)<input name="deliveryAddress" maxLength={255} /></label>
+              <label>
+                Prioridade de atendimento
+                <input name="priority" type="number" step="1" required />
+              </label>
+            </>
           )}
           {kind === "veiculos" && (
             <>

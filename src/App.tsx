@@ -1,3 +1,5 @@
+import { DriverItinerary, TripHistory } from "./driver-itinerary";
+import { TransportPlanner } from "./transport-planner";
 import { allPages } from "./queries";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -188,7 +190,7 @@ const navigation = [
   { to: "/pedidos", label: "Requisições", icon: ClipboardList },
   {
     to: "/logistica",
-    label: "Planejar rota",
+    label: "Planejar viagem",
     icon: Network,
     allowed: ["HEMOCENTRO"],
   },
@@ -263,7 +265,7 @@ export default function App() {
   );
   useEffect(() => {
     let active = true;
-    if (!identity || identity.isDemo || identity.user.role === "DOADOR") return () => { active = false; };
+    if (!identity || identity.isDemo || ["DOADOR", "TRANSPORTADOR"].includes(identity.user.role)) return () => { active = false; };
     setOrdersLoading(true); setOrderError(undefined); setRemoteOrders([]); setRemoteIdentity(null);
     Promise.all([allPages<Order>(call, "/requests"), allPages<Transport>(call, "/transports")]).then(([requests, transports]) => {
       if (active) { setRemoteOrders(requests.map((request) => ({ ...request, transport: transports.filter((trip) => trip.requestId === request.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] }))); setRemoteIdentity(identity); }
@@ -362,7 +364,7 @@ export default function App() {
             <small>OPERAÇÃO</small>
             {navigation
               .filter(
-                (item) => !item.allowed || item.allowed.includes(user.role),
+                (item) => user.role === "TRANSPORTADOR" ? item.to === "/rastreio" : !item.allowed || item.allowed.includes(user.role),
               )
               .map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.to === "/"}>
@@ -435,7 +437,7 @@ export default function App() {
           </header>
           <main id="main-content" className="content" tabIndex={-1}>
             <Routes>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={user.role === "TRANSPORTADOR" ? <Navigate to="/rastreio" replace /> : <Dashboard />} />
               <Route path="/estoque" element={<Stock />} />
               <Route path="/estoque/novo" element={<StockForm />} />
               <Route path="/doacoes" element={<Stock donations />} />
@@ -452,12 +454,16 @@ export default function App() {
                 }
               />
               <Route path="/pedidos/:id" element={<OrderDetail />} />
-              <Route path="/rastreio" element={<Tracking />} />
+              <Route path="/rastreio" element={user.role === "TRANSPORTADOR" ? <TripHistory driver />
+                : <>{user.role === "HEMOCENTRO" && <TripHistory />}<Tracking /></>} />
+              <Route path="/viagens/:id" element={["HEMOCENTRO", "TRANSPORTADOR"].includes(user.role)
+                ? <DriverItinerary key={location.pathname} /> : <Navigate to="/" replace />} />
+              <Route path="/logistica/trajeto" element={user.role === "HEMOCENTRO" ? <RoutePlanner /> : <Navigate to="/" replace />} />
               <Route
                 path="/logistica"
                 element={
                   user.role === "HEMOCENTRO" ? (
-                    <RoutePlanner />
+                    <TransportPlanner />
                   ) : (
                     <Navigate to="/" replace />
                   )

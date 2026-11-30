@@ -1,3 +1,4 @@
+import type { Trip, TripCandidate, TripInput, TripPlan } from "./trips";
 import { ApiError } from "./http";
 import {
   today,
@@ -69,6 +70,7 @@ export type Row = { id: string } & Record<
 >;
 type State = {
   orders: Order[];
+  trips?: Trip[];
   donors?: Donor[];
   bags: Bag[];
   donations: Donation[];
@@ -190,13 +192,18 @@ function required<T>(v: T | null | undefined, message: string): T {
 const eligible = (b: Bag) =>
   b.status === "AVAILABLE" && b.expirationDate.slice(0, 10) > today();
 export function demoOrders(user: User) {
-  return read().orders.filter((o) =>
+  const state = read();
+  const hospitals = new Map(state.catalogs["/hospitals"].map((hospital) => [hospital.id, String(hospital.name)]));
+  return state.orders.filter((o) =>
     user.role === "HOSPITAL"
       ? o.hospitalId === user.hospitalId
       : user.role === "TRANSPORTADOR"
         ? o.transport?.vehicleId === user.vehicleId
         : true,
-  );
+  ).map((order) => ({
+    ...order,
+    hospitalName: order.hospitalId ? hospitals.get(order.hospitalId) : undefined,
+  }));
 }
 function inventory(bags: Bag[]): Inventory {
   const available = bags.filter(eligible);
@@ -248,6 +255,123 @@ function preview(hospitalId: string, deadline: string) {
     );
   return route;
 }
+function demoTripCandidates(state: State): TripCandidate[] {
+  return state.orders.flatMap((order) => {
+    const destination = state.catalogs["/hospitals"].find((item) => item.id === order.hospitalId);
+    if (order.status !== "ALLOCATED" || !order.allocation || !destination) return [];
+    return [{
+      allocationId: order.allocation.id,
+      requestId: order.id,
+      hospitalId: destination.id,
+      hospitalName: String(destination.name),
+      city: String(destination.city),
+      deliveryAddress: destination.deliveryAddress ? String(destination.deliveryAddress) : null,
+      latitude: Number(destination.latitude),
+      longitude: Number(destination.longitude),
+      priority: order.priority ?? "MEDIUM",
+      deadline: order.deliveryDeadline ?? null,
+      bagIds: order.allocation.bloodBagIds,
+    }];
+  });
+}
+
+const demoCenter = { latitude: -8.052, longitude: -34.898 };
+
+function demoTripPlan(state: State, input: TripInput): TripPlan {
+  const ready = demoTripCandidates(state);
+  const cargo = input.allocationIds.map((id) => required(ready.find((item) => item.allocationId === id),
+    "Uma requisição ficou indisponível. Revise a seleção."));
+  const ranks = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+  const grouped = new Map<string, TripCandidate[]>();
+  for (const item of cargo.sort((a, b) => (a.deadline ?? "~").localeCompare(b.deadline ?? "~") || ranks[a.priority] - ranks[b.priority])) {
+    const group = grouped.get(item.hospitalId);
+    if (group) group.push(item);
+    else grouped.set(item.hospitalId, [item]);
+  }
+  let durationSeconds = 0, distanceKm = 0;
+  let previous = demoCenter;
+  const departure = new Date(input.departure).getTime();
+  const coordinates = [[demoCenter.longitude, demoCenter.latitude]];
+  const at = (elapsed: number) => new Date(departure + elapsed * 1000).toISOString();
+  function travel(to: typeof demoCenter) {
+    const distance = Math.hypot(to.latitude - previous.latitude, to.longitude - previous.longitude) * 111;
+    coordinates.push([to.longitude, to.latitude]);
+    distanceKm += distance;
+    durationSeconds += Math.ceil(distance * 120);
+    previous = to;
+  }
+  const stops = Array.from(grouped.values(), (items) => {
+    const first = items[0];
+    travel(first);
+    const arrival = at(durationSeconds);
+    durationSeconds += input.serviceMinutes * 60;
+    return { ...first, cargo: items, arrival, delivery: at(durationSeconds) };
+  });
+  if (input.returnToCenter) travel(demoCenter);
+  const conflicts = stops.flatMap((stop) => stop.cargo.flatMap((item) =>
+    item.deadline && stop.delivery > item.deadline
+      ? [{ requestId: item.requestId, deadline: item.deadline, estimatedDelivery: stop.delivery }]
+      : [],
+  ));
+  return { feasible: conflicts.length === 0, stops, conflicts, durationSeconds, distanceKm,
+    geometry: { coordinates }, returnAt: input.returnToCenter ? at(durationSeconds) : null, version: JSON.stringify(input) };
+}
+
+function setDemoCargoStatus(state: State, cargo: TripCandidate[], status: "IN_TRANSIT" | "DELIVERED") {
+  const requests = new Set(cargo.map((item) => item.requestId));
+  const bags = new Set(cargo.flatMap((item) => item.bagIds));
+  for (const order of state.orders) {
+    if (requests.has(order.id)) {
+      order.status = status;
+      if (order.allocation) order.allocation.status = status;
+    }
+  }
+  for (const bag of state.bags) if (bags.has(bag.bloodBagId)) bag.status = status;
+}
+
+function demoTrips(state: State, user: User, path: string, query: string, method: string, data: unknown): unknown {
+  const trips = state.trips ??= [];
+  const dispatch = user.role === "HEMOCENTRO";
+  const own = (trip: Trip) => dispatch || (user.role === "TRANSPORTADOR" && trip.driverId === user.id);
+  if (path === "/trips" && method === "GET") return trips.filter(own);
+  if (path === "/trips/planning/candidates" && dispatch) return demoTripCandidates(state);
+  if (path === "/trips/planning/drivers" && dispatch) {
+    const driver = demoUsers.TRANSPORTADOR;
+    return new URLSearchParams(query).get("vehicleId") === driver.vehicleId ? [{ id: driver.id, name: driver.name }] : [];
+  }
+  if (path === "/trips/planning/preview" && dispatch) return demoTripPlan(state, data as TripInput);
+  if (path === "/trips" && method === "POST" && dispatch) {
+    const { plan: input, version } = data as { plan: TripInput; version: string };
+    const plan = demoTripPlan(state, input);
+    if (!plan.feasible || plan.version !== version) throw Error("Calcule um roteiro viável antes de sair.");
+    if (trips.some((item) => item.status !== "COMPLETED" && item.vehicleId === input.vehicleId)
+      || state.orders.some((order) => order.transport?.status === "IN_TRANSIT" && order.transport.vehicleId === input.vehicleId)) {
+      throw Error("O veículo já está em uso.");
+    }
+    const trip: Trip = { id: uid(), vehicleId: input.vehicleId, driverId: input.driverId, plan,
+      startedAt: new Date().toISOString(), status: "IN_TRANSIT", centerName: demoUnit.HEMOCENTRO,
+      centerLatitude: demoCenter.latitude, centerLongitude: demoCenter.longitude,
+      stopStatuses: plan.stops.map((_, index) => ({ position: index + 1, deliveredAt: null })) };
+    setDemoCargoStatus(state, plan.stops.flatMap((stop) => stop.cargo), "IN_TRANSIT");
+    trips.unshift(trip);
+    return trip;
+  }
+  const [, , id, action, position] = path.split("/");
+  const trip = required(trips.find((item) => item.id === id && own(item)), "Viagem não encontrada.");
+  if (method === "GET") return trip;
+  if (user.role !== "TRANSPORTADOR") throw Error("A confirmação é exclusiva do motorista.");
+  if (action === "return" && trip.status === "RETURNING") trip.status = "COMPLETED";
+  if (action === "stops") {
+    const stop = required(trip.stopStatuses[Number(position) - 1], "Parada não encontrada.");
+    if (stop.deliveredAt) return trip;
+    if (stop !== trip.stopStatuses.find((item) => !item.deliveredAt)) throw Error("Confirme a próxima parada.");
+    setDemoCargoStatus(state, trip.plan.stops[stop.position - 1].cargo, "DELIVERED");
+    stop.deliveredAt = new Date().toISOString();
+    if (trip.stopStatuses.every((item) => item.deliveredAt)) trip.status = trip.plan.returnAt ? "RETURNING" : "COMPLETED";
+  }
+  return trip;
+}
+
 type Values = Record<string, string | number>;
 function execute(
   state: State,
@@ -259,6 +383,7 @@ function execute(
   const [path, query] = url.split("?"),
     parts = path.split("/"),
     now = new Date().toISOString();
+  if (parts[1] === "trips") return demoTrips(state, user, path, query ?? "", method, data);
   if (path === "/donors") {
     if (!["ADMIN", "HEMOCENTRO"].includes(user.role)) throw new ApiError("Acesso negado.", 403);
     state.donors ??= [];
