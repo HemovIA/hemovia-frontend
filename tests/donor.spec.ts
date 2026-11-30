@@ -170,7 +170,7 @@ test('@spec:AC-102 carregamento, falha, tentativa e catálogo vazio são distint
     if(path==='/auth/me') return route.fulfill({json:{id:'10000000-0000-4000-8000-000000000005',name:'Operador',role:'HEMOCENTRO',bloodCenterId:'10000000-0000-4000-8000-000000000002'}});
     return route.fulfill({json:{content:[],totalPages:0}});
   });
-  await page.goto('http://127.0.0.1:5179/logistica', {waitUntil:'commit'});
+  await page.goto('http://127.0.0.1:5179/logistica/trajeto', {waitUntil:'commit'});
   await page.getByLabel('Hospital de destino').focus();
   await expect(page.getByRole('status').filter({hasText:'Carregando'})).toBeVisible();
   release();

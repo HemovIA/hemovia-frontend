@@ -27,3 +27,8 @@ Se a alocação falhar, confira o estoque do **Hemocentro Demo Recife**, o prazo
 1. Abra **R01** quando o estado for **Em trânsito**. Clique em **Confirmar entrega** e confirme o recebimento. Verifique o estado **Entregue**.
 2. Abra **R05** ainda pendente, clique em **Cancelar requisição** e confirme. Verifique o estado **Cancelado**.
 3. Compare os cinco estados com a tabela e compartilhe no grupo o que foi concluído. Deixe **R02**, **R03** e **R04** nos estados combinados para que a demo mostre etapas diferentes do fluxo.
+## Planejamento de viagem
+
+No perfil **Hemocentro**, abra **Planejar viagem** e selecione as requisições já alocadas. Selecione o veículo e o motorista, informe o horário planejado e o tempo de atendimento por parada. Inclua o retorno quando o veículo precisar voltar ao hemocentro. Calcule o roteiro, confira as entregas e confirme a saída.
+
+No perfil **Transportador**, abra **Transportes** e escolha a viagem atribuída. Confira as bolsas da próxima parada e confirme a entrega. Se houver retorno planejado, confirme a chegada ao hemocentro no fim da viagem.

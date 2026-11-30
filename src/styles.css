@@ -1585,3 +1585,67 @@ input:disabled {
 .search-select input:focus-visible, .search-select button:focus-visible { outline: 3px solid #a72741; outline-offset: 2px; }
 
 .search-select li.active { background: #f4e8eb; }
+.trip-fields,
+.trip-hospital {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: .8rem;
+}
+
+.trip-fields > legend,
+.trip-hospital > legend {
+  font-weight: 650;
+  margin-bottom: .65rem;
+}
+
+.trip-hospital {
+  border: 1px solid var(--border);
+  padding: .75rem;
+  border-radius: .6rem;
+}
+
+.form-card .trip-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+}
+
+.trip-choice input[type="checkbox"] {
+  margin: .2rem 0 0;
+  width: 1rem;
+  min-height: 0;
+  flex: 0 0 1rem;
+}
+
+.trip-choice small {
+  display: block;
+  margin-top: .2rem;
+}
+
+.trip-stops,
+.trip-history {
+  display: grid;
+  gap: .8rem;
+}
+
+.trip-stops {
+  padding-inline-start: 1.5rem;
+}
+
+.trip-stops details {
+  margin: .8rem 0;
+}
+
+.trip-manifest {
+  overflow-wrap: anywhere;
+  padding-inline-start: 1.2rem;
+}
+
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}

@@ -613,7 +613,7 @@ export function OrderDetail() {
             </button>
           </form>
         )}
-        {user.role === "HOSPITAL" && status === "IN_TRANSIT" && (
+        {user.role === "HOSPITAL" && status === "IN_TRANSIT" && (order?.transport || transportIdFromDetail) && (
           <section className="card form-card span-2">
             <h2>Confirmar recebimento</h2>
             <button
@@ -1158,4 +1158,3 @@ export function Reports() {
     </>
   );
 }
-
